@@ -14,6 +14,7 @@ from pathlib import Path
 from stable_baselines3.common.callbacks import CallbackList, CheckpointCallback
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import argparse
+from stable_baselines3 import PPO
 
 from hadoken_rl.agents.ppo_agent import PPOConfig, build_ppo
 from hadoken_rl.agents.rainbow_dqn import RainbowDQN
@@ -30,8 +31,10 @@ def parse_args():
     parser.add_argument("--log-dir", type=str, default="logs/tensorboard", help="Directorio de TensorBoard")
     parser.add_argument("--save-dir", type=str, default="checkpoints", help="Directorio para guardar modelos")
     parser.add_argument("--checkpoint-freq", type=int, default=250_000,
-                            help="Guardar respaldo automático cada N timesteps (0 para desactivar)")
+                        help="Guardar respaldo automático cada N timesteps (0 para desactivar)")
     parser.add_argument("--seed", type=int, default=0, help="Semilla (misma para todos los métodos)")
+    parser.add_argument("--resume", type=str, default=None,
+                        help="Ruta a un checkpoint (.zip o .pt) para continuar entrenando")
     # PPO
     parser.add_argument("--n-envs", type=int, default=8, help="Entornos paralelos de PPO (SubprocVecEnv)")
     parser.add_argument("--learning-rate", type=float, default=3e-4, help="Learning rate de PPO")
@@ -56,14 +59,6 @@ def train_ppo(args, log_path: Path, save_path: Path) -> Path:
     vec_env = make_vec_env(env_config_from_args(args), args.n_envs)
     metrics_callback = StreetFighterMetricsCallback(window_size=50, log_freq=1)
 
-    config = PPOConfig(
-        n_envs=args.n_envs, n_steps=args.n_steps, batch_size=args.ppo_batch_size,
-        learning_rate=args.learning_rate, gamma=args.gamma, clip_range=args.clip_range,
-        ent_coef=args.ent_coef,
-    )
-    model = build_ppo(vec_env, config, tensorboard_log=str(log_path), seed=args.seed)
-
-    # <-- CAMBIO: lista de callbacks con autoguardado periódico
     callbacks = [metrics_callback]
     if args.checkpoint_freq > 0:
         callbacks.append(
@@ -73,7 +68,23 @@ def train_ppo(args, log_path: Path, save_path: Path) -> Path:
                 name_prefix="ppo_sf2",
             )
         )
-    model.learn(total_timesteps=args.timesteps, callback=CallbackList(callbacks))
+
+    if args.resume:
+        print(f"[+] Reanudando PPO desde: {args.resume}")
+        model = PPO.load(args.resume, env=vec_env, tensorboard_log=str(log_path), device="auto")
+        model.learn(
+            total_timesteps=args.timesteps,
+            callback=CallbackList(callbacks),
+            reset_num_timesteps=False,
+        )
+    else:
+        config = PPOConfig(
+            n_envs=args.n_envs, n_steps=args.n_steps, batch_size=args.ppo_batch_size,
+            learning_rate=args.learning_rate, gamma=args.gamma, clip_range=args.clip_range,
+            ent_coef=args.ent_coef,
+        )
+        model = build_ppo(vec_env, config, tensorboard_log=str(log_path), seed=args.seed)
+        model.learn(total_timesteps=args.timesteps, callback=CallbackList(callbacks))
 
     final_model_file = save_path / "ppo_street_fighter_final.zip"
     model.save(str(final_model_file))
@@ -83,21 +94,29 @@ def train_ppo(args, log_path: Path, save_path: Path) -> Path:
 
 def train_rainbow(args, log_path: Path, save_path: Path) -> Path:
     env = make_env(env_config_from_args(args))
-    model = RainbowDQN(
-        env,
-        learning_rate=args.rainbow_lr,
-        gamma=args.gamma,
-        n_step=args.n_step,
-        buffer_size=args.buffer_size,
-        batch_size=args.batch_size,
-        learning_starts=args.learning_starts,
-        target_update_interval=args.target_update,
-        tensorboard_log=str(log_path),
-        seed=args.seed,
-        verbose=1,
-    )
+    if args.resume:
+        print(f"[+] Reanudando Rainbow DQN desde: {args.resume}")
+        model = RainbowDQN.load(
+            args.resume,
+            env=env,
+            buffer_size=args.buffer_size,
+            tensorboard_log=str(log_path),
+        )
+    else:
+        model = RainbowDQN(
+            env,
+            learning_rate=args.rainbow_lr,
+            gamma=args.gamma,
+            n_step=args.n_step,
+            buffer_size=args.buffer_size,
+            batch_size=args.batch_size,
+            learning_starts=args.learning_starts,
+            target_update_interval=args.target_update,
+            tensorboard_log=str(log_path),
+            seed=args.seed,
+            verbose=1,
+        )
 
-    # <-- CAMBIO: autoguardado periódico en checkpoints/rainbow_history/
     model.learn(
         total_timesteps=args.timesteps,
         checkpoint_freq=args.checkpoint_freq if args.checkpoint_freq > 0 else None,
@@ -127,6 +146,9 @@ TRAINERS = {"ppo": train_ppo, "rainbow": train_rainbow, "random": train_random}
 
 def main():
     args = parse_args()
+    if args.resume and args.algo == "all":
+        raise SystemExit("Usa --resume con un solo algoritmo (--algo ppo o --algo rainbow), no con --algo all.")
+
     log_path = Path(args.log_dir)
     save_path = Path(args.save_dir)
     log_path.mkdir(parents=True, exist_ok=True)

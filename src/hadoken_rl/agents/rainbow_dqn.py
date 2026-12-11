@@ -502,14 +502,29 @@ class RainbowDQN:
         )
 
     @classmethod
-    def load(cls, path: Union[str, Path], device: str = "auto") -> "RainbowDQN":
-        """Carga un modelo guardado. Sirve para inferencia/evaluación (no restaura el replay buffer)."""
+    def load(
+        cls,
+        path: Union[str, Path],
+        env: Optional[gym.Env] = None,
+        buffer_size: Optional[int] = None,
+        tensorboard_log: Optional[Union[str, Path]] = None,
+        device: str = "auto",
+    ) -> "RainbowDQN":
+        """Carga un modelo guardado para evaluación (buffer_size=1) o para reanudar entrenamiento."""
         ckpt = torch.load(str(path), map_location="cpu", weights_only=False)
         obs_space = gym.spaces.Box(low=-np.inf, high=np.inf, shape=tuple(ckpt["obs_shape"]), dtype=np.float32)
         act_space = gym.spaces.Discrete(int(ckpt["n_actions"]))
         hp = dict(ckpt["hparams"])
-        hp["buffer_size"] = 1  # el buffer no se restaura; evita reservar memoria al cargar
-        agent = cls(observation_space=obs_space, action_space=act_space, device=device, verbose=0, **hp)
+        hp["buffer_size"] = buffer_size if buffer_size is not None else 1
+        agent = cls(
+            env=env,
+            observation_space=obs_space,
+            action_space=act_space,
+            tensorboard_log=tensorboard_log,
+            device=device,
+            verbose=1 if env is not None else 0,
+            **hp,
+        )
         agent.online_net.load_state_dict(ckpt["state_dict"])
         agent.target_net.load_state_dict(ckpt["state_dict"])
         agent.num_timesteps = int(ckpt.get("num_timesteps", 0))
