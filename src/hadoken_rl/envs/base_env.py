@@ -18,7 +18,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import gymnasium as gym
-import stable_retro
+try:
+    import stable_retro
+except ImportError:
+    stable_retro = None  # type: ignore[assignment]
 
 GAME_ID = "StreetFighterIISpecialChampionEdition-Genesis-v0"
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -267,6 +270,10 @@ def make_base_sf_env(
     if not data_path.exists():
         raise FileNotFoundError(f"No se encontró el archivo de variables RAM: {data_path}")
 
+    if stable_retro is None:
+        raise ImportError(
+            "stable_retro no está instalado (requiere Linux/WSL2). En Windows usa --env mock."
+        )
     retro_obs = (
         stable_retro.Observations.RAM
         if obs_type == "ram"

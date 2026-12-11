@@ -11,6 +11,7 @@ Ejemplos:
 """
 import sys
 from pathlib import Path
+from stable_baselines3.common.callbacks import CallbackList, CheckpointCallback
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import argparse
 
@@ -28,6 +29,8 @@ def parse_args():
     parser.add_argument("--timesteps", type=int, default=100_000, help="Presupuesto total de timesteps (igual para cada método)")
     parser.add_argument("--log-dir", type=str, default="logs/tensorboard", help="Directorio de TensorBoard")
     parser.add_argument("--save-dir", type=str, default="checkpoints", help="Directorio para guardar modelos")
+    parser.add_argument("--checkpoint-freq", type=int, default=250_000,
+                            help="Guardar respaldo automático cada N timesteps (0 para desactivar)")
     parser.add_argument("--seed", type=int, default=0, help="Semilla (misma para todos los métodos)")
     # PPO
     parser.add_argument("--n-envs", type=int, default=8, help="Entornos paralelos de PPO (SubprocVecEnv)")
@@ -59,7 +62,18 @@ def train_ppo(args, log_path: Path, save_path: Path) -> Path:
         ent_coef=args.ent_coef,
     )
     model = build_ppo(vec_env, config, tensorboard_log=str(log_path), seed=args.seed)
-    model.learn(total_timesteps=args.timesteps, callback=metrics_callback)
+
+    # <-- CAMBIO: lista de callbacks con autoguardado periódico
+    callbacks = [metrics_callback]
+    if args.checkpoint_freq > 0:
+        callbacks.append(
+            CheckpointCallback(
+                save_freq=max(1, args.checkpoint_freq // args.n_envs),
+                save_path=str(save_path / "ppo_history"),
+                name_prefix="ppo_sf2",
+            )
+        )
+    model.learn(total_timesteps=args.timesteps, callback=CallbackList(callbacks))
 
     final_model_file = save_path / "ppo_street_fighter_final.zip"
     model.save(str(final_model_file))
@@ -82,7 +96,13 @@ def train_rainbow(args, log_path: Path, save_path: Path) -> Path:
         seed=args.seed,
         verbose=1,
     )
-    model.learn(total_timesteps=args.timesteps)
+
+    # <-- CAMBIO: autoguardado periódico en checkpoints/rainbow_history/
+    model.learn(
+        total_timesteps=args.timesteps,
+        checkpoint_freq=args.checkpoint_freq if args.checkpoint_freq > 0 else None,
+        checkpoint_dir=save_path / "rainbow_history",
+    )
 
     final_model_file = save_path / "rainbow_street_fighter_final.pt"
     model.save(final_model_file)

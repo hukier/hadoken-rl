@@ -122,6 +122,7 @@ class StreetFighterRAMWrapper(gym.ObservationWrapper):
         if layout_path is not None:
             layout = load_layout(layout_path)
             features, address_base = layout["features"], layout["address_base"]
+            byte_swapped = layout.get("byte_swapped", byte_swapped)  
         self.features: List[RAMFeature] = list(features) if features is not None else default_features()
         self.address_base = address_base
         self.allow_unset = allow_unset

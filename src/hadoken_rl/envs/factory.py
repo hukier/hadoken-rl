@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable, List, Optional
 
 import gymnasium as gym
-from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv
+from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv, VecMonitor
 
 from hadoken_rl.envs.action_wrapper import StreetFighterActionWrapper
 from hadoken_rl.envs.observation_wrapper import StreetFighterRAMWrapper
@@ -50,7 +50,13 @@ def _build_base_env(cfg: EnvConfig) -> gym.Env:
         make_base_sf_env = None
 
     if make_base_sf_env is not None:
-        candidates = {"difficulty": cfg.difficulty, "game": cfg.game, "state": state, "seed": cfg.seed}
+        state_paths = [Path(state)] if state else None
+        candidates = {
+            "difficulty": cfg.difficulty,
+            "state_paths": state_paths,
+            "frame_skip": 1,
+            "max_episode_steps": 10000,
+        }
         accepted = inspect.signature(make_base_sf_env).parameters
         kwargs = {k: v for k, v in candidates.items() if k in accepted and v is not None}
         return make_base_sf_env(**kwargs)
@@ -108,11 +114,9 @@ def make_vec_env(cfg: EnvConfig, n_envs: int) -> VecEnv:
     """SubprocVecEnv para el entorno real (un emulador por proceso); DummyVecEnv para el mock."""
     fns = make_env_fns(cfg, n_envs)
     if cfg.kind == "real" and n_envs > 1:
-        # Verificación previa en el proceso principal: si falta la ROM, stable-retro, direcciones RAM
-        # sin definir, etc., el error aparece aquí con su mensaje claro y no enterrado en un subproceso.
         make_env(cfg).close()
-        return SubprocVecEnv(fns)
-    return DummyVecEnv(fns)
+        return VecMonitor(SubprocVecEnv(fns))
+    return VecMonitor(DummyVecEnv(fns))
 
 
 def add_env_args(parser) -> None:

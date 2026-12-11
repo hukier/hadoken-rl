@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
-import stable_retro
+
+try:
+    import stable_retro
+except ImportError:
+    stable_retro = None
 
 from hadoken_rl.envs.base_env import GAME_ID, discover_state_files, make_base_sf_env
 from hadoken_rl.envs.reward_wrapper import StreetFighterRewardWrapper
@@ -11,6 +15,8 @@ from hadoken_rl.envs.vec_env import make_vec_sf_env
 
 
 def _is_rom_imported() -> bool:
+    if stable_retro is None:
+        return False
     try:
         stable_retro.data.get_romfile_path(GAME_ID)
         return True

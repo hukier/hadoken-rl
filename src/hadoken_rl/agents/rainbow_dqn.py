@@ -380,7 +380,13 @@ class RainbowDQN:
         self.online_net.reset_noise()
         return float(loss.item())
 
-    def learn(self, total_timesteps: int, env: Optional[gym.Env] = None) -> "RainbowDQN":
+    def learn(
+        self,
+        total_timesteps: int,
+        env: Optional[gym.Env] = None,
+        checkpoint_freq: Optional[int] = None,              # <-- CAMBIO 1
+        checkpoint_dir: Optional[Union[str, Path]] = None,  # <-- CAMBIO 1
+    ) -> "RainbowDQN":
         """Entrena `total_timesteps` pasos de entorno, logueando las mismas métricas que PPO."""
         from torch.utils.tensorboard import SummaryWriter
 
@@ -457,6 +463,14 @@ class RainbowDQN:
                         writer.add_scalar("train/loss", float(np.mean(losses)), self.num_timesteps)
                 if self.num_timesteps % self.target_update_interval == 0:
                     self.target_net.load_state_dict(self.online_net.state_dict())
+
+            # <-- CAMBIO 2: guardar respaldo automático cada checkpoint_freq pasos
+            if (
+                checkpoint_freq is not None
+                and checkpoint_dir is not None
+                and self.num_timesteps % checkpoint_freq == 0
+            ):
+                self.save(Path(checkpoint_dir) / f"rainbow_step_{self.num_timesteps}.pt")
 
             if self.verbose and t % 10_000 == 0:
                 msg = f"[Rainbow] {self.num_timesteps}/{start_step + total_timesteps} pasos"
