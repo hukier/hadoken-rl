@@ -1,0 +1,82 @@
+{
+  "system": {
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "python": "3.12.13",
+    "processor": ""
+  },
+  "best_n_envs": 8,
+  "best_sps": 1929.7,
+  "best_emulated_fps": 7718.7,
+  "results": [
+    {
+      "n_envs": 1,
+      "backend": "DummyVecEnv",
+      "steps_per_env": 500,
+      "total_timesteps": 500,
+      "frame_skip": 4,
+      "elapsed_sec": 0.925,
+      "timesteps_per_sec_sps": 540.7,
+      "emulated_frames_per_sec_fps": 2162.9,
+      "episodes_completed": 0,
+      "est_env_minutes_for_500k_steps": 15.41,
+      "est_env_minutes_for_1m_steps": 30.82,
+      "speedup_vs_first": 1.0
+    },
+    {
+      "n_envs": 2,
+      "backend": "SubprocVecEnv",
+      "steps_per_env": 500,
+      "total_timesteps": 1000,
+      "frame_skip": 4,
+      "elapsed_sec": 1.197,
+      "timesteps_per_sec_sps": 835.2,
+      "emulated_frames_per_sec_fps": 3340.6,
+      "episodes_completed": 1,
+      "est_env_minutes_for_500k_steps": 9.98,
+      "est_env_minutes_for_1m_steps": 19.96,
+      "speedup_vs_first": 1.54
+    },
+    {
+      "n_envs": 4,
+      "backend": "SubprocVecEnv",
+      "steps_per_env": 500,
+      "total_timesteps": 2000,
+      "frame_skip": 4,
+      "elapsed_sec": 1.436,
+      "timesteps_per_sec_sps": 1393.0,
+      "emulated_frames_per_sec_fps": 5572.0,
+      "episodes_completed": 4,
+      "est_env_minutes_for_500k_steps": 5.98,
+      "est_env_minutes_for_1m_steps": 11.96,
+      "speedup_vs_first": 2.58
+    },
+    {
+      "n_envs": 8,
+      "backend": "SubprocVecEnv",
+      "steps_per_env": 500,
+      "total_timesteps": 4000,
+      "frame_skip": 4,
+      "elapsed_sec": 2.073,
+      "timesteps_per_sec_sps": 1929.7,
+      "emulated_frames_per_sec_fps": 7718.7,
+      "episodes_completed": 4,
+      "est_env_minutes_for_500k_steps": 4.32,
+      "est_env_minutes_for_1m_steps": 8.64,
+      "speedup_vs_first": 3.57
+    },
+    {
+      "n_envs": 12,
+      "backend": "SubprocVecEnv",
+      "steps_per_env": 500,
+      "total_timesteps": 6000,
+      "frame_skip": 4,
+      "elapsed_sec": 3.309,
+      "timesteps_per_sec_sps": 1813.4,
+      "emulated_frames_per_sec_fps": 7253.6,
+      "episodes_completed": 7,
+      "est_env_minutes_for_500k_steps": 4.6,
+      "est_env_minutes_for_1m_steps": 9.19,
+      "speedup_vs_first": 3.35
+    }
+  ]
+}
