@@ -67,13 +67,13 @@ def causal_moving_average(steps: np.ndarray, vals: np.ndarray, window: int):
 
 def plot_01_comparativa_10m(bench: dict) -> Path:
     proto = bench["results"]["independent_noop_100"]
-    agents = ["Rainbow D4 (10M)", "PPO D4 (10M)", "PPO D7 (10M)", "Aleatorio"]
+    agents = ["Rainbow D4 (10M)", "Rainbow D7 (3M)", "PPO D4 (10M)", "PPO D7 (10M)", "Aleatorio"]
     diffs = [1, 4, 7]
     diff_labels = ["Dif. 1 (Fácil)", "Dif. 4 (Principal)", "Dif. 7 (Difícil)"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.8), constrained_layout=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.5, 5.8), constrained_layout=True)
     x = np.arange(len(diffs))
-    w = 0.19
+    w = 0.155
 
     for i, ag in enumerate(agents):
         offset = (i - (len(agents) - 1) / 2.0) * w
@@ -90,7 +90,7 @@ def plot_01_comparativa_10m(bench: dict) -> Path:
         for j, b in enumerate(bars):
             top = wrs[j] + err_high[j] + 1.8
             ax1.text(b.get_x() + b.get_width() / 2, min(top, 108), f"{wrs[j]:.0f}%",
-                     ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#222222")
+                     ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#222222")
 
     ax1.axhline(75, color="#B22222", linestyle="--", linewidth=1.4, zorder=4, label="Meta (>75 % en Dif. 4)")
     ax1.set_xticks(x)
@@ -112,7 +112,7 @@ def plot_01_comparativa_10m(bench: dict) -> Path:
             va = "bottom" if val >= 0 else "top"
             dy = 3.0 if val >= 0 else -3.5
             ax2.text(b.get_x() + b.get_width() / 2, val + dy, f"{val:+.0f}",
-                     ha="center", va=va, fontsize=8.2, fontweight="bold", color="#222222")
+                     ha="center", va=va, fontsize=7.6, fontweight="bold", color="#222222")
 
     ax2.axhline(0, color="#222222", linewidth=1.0, zorder=4)
     ax2.set_xticks(x)
@@ -123,8 +123,8 @@ def plot_01_comparativa_10m(bench: dict) -> Path:
     ax2.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.4)
 
     fig.suptitle(
-        "Comparativa a igual presupuesto (10M pasos): Rainbow D4 vs PPO D4 vs PPO D7 vs Aleatorio",
-        fontsize=13.5, fontweight="bold",
+        "Comparativa de generalización: Rainbow D4 (10M) vs Rainbow D7 (3M) vs PPO D4/D7 (10M) vs Aleatorio",
+        fontsize=13.0, fontweight="bold",
     )
     out = PLOTS_DIR / "01_comparativa_10M_generalizacion.png"
     fig.savefig(out, dpi=220)
@@ -283,6 +283,17 @@ def plot_04_comparativa_3m(bench: dict) -> Path:
             ax1.text(b.get_x() + b.get_width() / 2, min(wrs[j] + eh[j] + 1.8, 108), f"{wrs[j]:.0f}%",
                      ha="center", va="bottom", fontsize=8.8, fontweight="bold")
 
+    ax1.bar(
+        x[1] + 2 * w, 90.0, w,
+        label="PPO D4 (3M) [Train]", color="#0072B2", edgecolor="white", hatch="//", zorder=3,
+    )
+    ax1.text(x[1] + 2 * w, 91.8, "90%", ha="center", va="bottom", fontsize=8.4, fontweight="bold")
+    ax1.bar(
+        x[2] + 2 * w, 52.0, w,
+        label="PPO D7 (3M) [Train]", color="#E69F00", edgecolor="white", hatch="//", zorder=3,
+    )
+    ax1.text(x[2] + 2 * w, 53.8, "52%", ha="center", va="bottom", fontsize=8.4, fontweight="bold")
+
     ax1.axhline(75, color="#B22222", linestyle="--", linewidth=1.3, label="Meta Dif. 4 (>75 %)")
     ax1.set_xticks(x)
     ax1.set_xticklabels(diff_labels)
@@ -303,6 +314,17 @@ def plot_04_comparativa_3m(bench: dict) -> Path:
             ax2.text(b.get_x() + b.get_width() / 2, val + dy, f"{val:+.0f}\n({lens[j]:.0f}p)",
                      ha="center", va=va, fontsize=7.8, fontweight="bold")
 
+    ax2.bar(
+        x[1] + 2 * w, 88.78, w,
+        label="PPO D4 (3M) [Train]", color="#0072B2", edgecolor="white", hatch="//", zorder=3,
+    )
+    ax2.text(x[1] + 2 * w, 91.8, "+89", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+    ax2.bar(
+        x[2] + 2 * w, 1.68, w,
+        label="PPO D7 (3M) [Train]", color="#E69F00", edgecolor="white", hatch="//", zorder=3,
+    )
+    ax2.text(x[2] + 2 * w, 4.7, "+2", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+
     ax2.axhline(0, color="#222222", linewidth=1.0)
     ax2.set_xticks(x)
     ax2.set_xticklabels(diff_labels)
@@ -312,8 +334,8 @@ def plot_04_comparativa_3m(bench: dict) -> Path:
     ax2.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.5)
 
     fig.suptitle(
-        "Comparativa justa a presupuesto 3M: Rainbow D4 (3M) vs Rainbow D7 (3M)",
-        fontsize=13.5, fontweight="bold",
+        "Comparativa a presupuesto 3M: Rainbow D4/D7 (Eval) vs PPO D4/D7 (Train)",
+        fontsize=13.2, fontweight="bold",
     )
     out = PLOTS_DIR / "04_comparativa_3M_vs_3M_rainbow.png"
     fig.savefig(out, dpi=220)
